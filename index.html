@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zona Neutra - Sistema Operacional Multimídia</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --surface: #151515;
+            --accent: #00f2ff;
+            --text: #ffffff;
+            --text-dim: #888;
+            --music: #ff4b2b;
+            --video: #00f2ff;
+            --app: #7ed56f;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding-bottom: 100px;
+        }
+
+        /* Header e Controles */
+        header {
+            padding: 20px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #222;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .controls {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            background: var(--surface);
+            margin: 20px;
+            border-radius: 12px;
+        }
+
+        input, select, button {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: #222;
+            color: white;
+            outline: none;
+        }
+
+        button {
+            background: var(--accent);
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover { opacity: 0.8; }
+
+        /* Grid de Conteúdo */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 15px;
+            padding: 15px;
+            position: relative;
+            border-left: 5px solid var(--accent);
+            transition: 0.3s;
+        }
+
+        .card.music { border-left-color: var(--music); }
+        .card.video { border-left-color: var(--video); }
+        .card.app { border-left-color: var(--app); }
+
+        .card h3 { margin: 0 0 5px 0; font-size: 1.1rem; }
+        .card p { color: var(--text-dim); font-size: 0.8rem; margin-bottom: 15px; }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            flex: 1;
+            font-size: 0.7rem;
+            padding: 8px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+
+        .btn-dl { background: #333; color: white; }
+        .btn-del { background: #441111; color: #ff5555; }
+
+        /* Estilo da Pasta */
+        .folder-title {
+            grid-column: 1 / -1;
+            margin-top: 30px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-weight: 900; font-size: 1.5rem;">ZONA<span>NEUTRA</span></div>
+    <div id="stats">0 Itens</div>
+</header>
+
+<div class="controls">
+    <input type="text" id="title" placeholder="Nome (ex: Minha Música)">
+    <input type="text" id="url" placeholder="URL do arquivo ou link">
+    <input type="text" id="folder" placeholder="Pasta (ex: Favoritos)">
+    <select id="type">
+        <option value="music">Música</option>
+        <option value="video">Vídeo</option>
+        <option value="app">App / Ferramenta</option>
+    </select>
+    <button onclick="addItem()">ADICIONAR AO HUB</button>
+</div>
+
+<div id="app-grid" class="grid">
+    </div>
+
+<script>
+    let library = JSON.parse(localStorage.getItem('zona_neutra_db')) || [];
+
+    function save() {
+        localStorage.setItem('zona_neutra_db', JSON.stringify(library));
+        render();
+    }
+
+    function addItem() {
+        const title = document.getElementById('title').value;
+        const url = document.getElementById('url').value;
+        const folder = document.getElementById('folder').value || 'Geral';
+        const type = document.getElementById('type').value;
+
+        if(!title || !url) return alert("Preencha Nome e URL!");
+
+        library.push({ id: Date.now(), title, url, folder, type });
+        
+        // Limpar campos
+        document.getElementById('title').value = '';
+        document.getElementById('url').value = '';
+        
+        save();
+    }
+
+    function deleteItem(id) {
+        library = library.filter(item => item.id !== id);
+        save();
+    }
+
+    function render() {
+        const grid = document.getElementById('app-grid');
+        const stats = document.getElementById('stats');
+        grid.innerHTML = '';
+
+        // Agrupar por pastas
+        const folders = [...new Set(library.map(item => item.folder))];
+
+        folders.forEach(folderName => {
+            grid.innerHTML += `<h2 class="folder-title">📁 ${folderName}</h2>`;
+            
+            const itemsInFolder = library.filter(i => i.folder === folderName);
+            
+            itemsInFolder.forEach(item => {
+                grid.innerHTML += `
+                    <div class="card ${item.type}">
+                        <h3>${item.title}</h3>
+                        <p>${item.type.toUpperCase()} • ${item.folder}</p>
+                        <div class="actions">
+                            <a href="${item.url}" target="_blank" class="btn-action btn-dl">ABRIR / VER</a>
+                            <a href="${item.url}" download="${item.title}" class="btn-action btn-dl" style="background: var(--accent); color: black;">DOWNLOAD</a>
+                            <button onclick="deleteItem(${item.id})" class="btn-action btn-del">EXCLUIR</button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+
+        stats.innerText = `${library.length} Itens na Biblioteca`;
+    }
+
+    // Inicializar
+    render();
+</script>
+
+</body>
+</html>
